@@ -76,9 +76,23 @@ gocsdk_alive() { [ -n "$(pidof gocsdk 2>/dev/null)" ]; }
 pids() { pidof "$1" 2>/dev/null | tr ' ' ','; }
 
 # t2cd: the forwarder binary to run (uploaded build first), its pid, and the nat rule it owns
-t2cd_bin() { if [ -x /tmp/t2cd ]; then echo /tmp/t2cd; elif [ -x "$HERE/t2cd" ]; then echo "$HERE/t2cd"; fi; }
+t2cd_bin() { if [ -x "$HERE/t2cd" ]; then echo "$HERE/t2cd"; fi; }
 t2cd_alive() { [ -n "$(pidof t2cd 2>/dev/null)" ]; }
 t2cd_rule_drop() { n=0; while iptables -t nat -D PREROUTING -i wlan0 -p udp --dport 53 -j REDIRECT --to-ports $T2CD_PORT >/dev/null 2>&1 && [ $n -lt 8 ]; do n=$((n + 1)); done; }
+
+# CarPlay page on a hotspot-local address: http://192.168.3.1:8080/ -> the vendor UI, which binds
+# 101.200.208.6:80 only. That public address leaves through the wrong interface on a computer that
+# also has a wired network. The vendor UI flushes the nat table whenever its uplink changes, so
+# the loop checks the rule every time; "-S" is used because it is known to work on this firmware.
+page_rule_err=''
+page_rule() {
+	iptables -t nat -S PREROUTING 2>/dev/null | grep -q -e '--dport 8080 ' && return 0
+	if e=$(iptables -t nat -A PREROUTING -i wlan0 -d 192.168.3.1 -p tcp --dport 8080 -j DNAT --to-destination 101.200.208.6:80 2>&1); then
+		log "page rule set: 192.168.3.1:8080 -> 101.200.208.6:80"
+	elif [ -z "$page_rule_err" ]; then
+		page_rule_err=1; log "page rule failed: $e"
+	fi
+}
 
 # debug shell: served by t2cd (pty + raw TCP on 2323, tools/shell.py) while /mnt/UDISK/t2c_shell
 # exists. The rootfs busybox has no telnetd/nc applet, so there is no fallback without t2cd.
@@ -249,8 +263,13 @@ log "start bt_name=$BT_NAME dir=$HERE"
 echo 20 > /proc/sys/kernel/panic 2>/dev/null
 # keep the previous boot's UI log: this boot overwrites t2c_ui_saved.log within 2 minutes
 [ -s "$UISAVED" ] && mv "$UISAVED" "$UISAVED.prev" 2>/dev/null
+# a firmware update is being checked or written (1..3): the vendor updater has killed the app on
+# purpose, so relaunching anything or rebooting now would interrupt the write
+updating() { case "$(cat "$UPDSTATE" 2>/dev/null)" in *[123]) return 0 ;; esac; return 1; }
+UPDSTATE=/sys/devices/virtual/misc/ly_misc_dev/ly/update
 while :; do
 	sleep $PERIOD
+	updating && continue
 	tick=$((tick + 1))
 	now=$(uptime_s)
 	case "$now" in ''|*[!0-9]*) now=0 ;; esac
@@ -325,6 +344,7 @@ while :; do
 		fi
 	fi
 	shell_check
+	page_rule
 	# the PAN is up (lylink_btpan) but the kernel does not forward: the hotspot has no internet
 	if [ -e /tmp/lylink_btpan ] && [ "$(cat /proc/sys/net/ipv4/ip_forward 2>/dev/null)" != 1 ]; then
 		echo 1 > /proc/sys/net/ipv4/ip_forward 2>/dev/null && log "ip_forward was off with the PAN up: set 1"

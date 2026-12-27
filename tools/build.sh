@@ -84,7 +84,7 @@ assert s.rstrip('\n').endswith('\nfi'), 'unexpected blink.sh tail'
 s = s.rstrip('\n') + ('\n\n# T2C firmware: watchdog (gocsdk / hostapd relaunch, health log) -- src/app/t2c_watchdog.sh\n'
                        '[ -x "$WORKDIR/t2c_watchdog.sh" ] && "$WORKDIR/t2c_watchdog.sh" "$BT_NAME" </dev/null >/dev/null 2>&1 &\n'
                        '# T2C firmware: DNS forwarder for the car (rust/t2cd); an uploaded /tmp/t2cd wins over the firmware copy\n'
-                       'T2CD="$WORKDIR/t2cd"; [ -x /tmp/t2cd ] && T2CD=/tmp/t2cd\n'
+                       'T2CD="$WORKDIR/t2cd"\n'
                        '[ -x "$T2CD" ] && "$T2CD" </dev/null >/dev/null 2>&1 &\n')
 open(p, 'w').write(s)
 EOF
@@ -147,7 +147,7 @@ T2CD=rust/t2cd/target/armv7-unknown-linux-musleabihf/release/t2cd
 if [ "${T2C_NO_T2CD:-0}" = 1 ]; then
   echo "== app/t2cd: left out (T2C_NO_T2CD=1)"
 elif [ -f "$T2CD" ]; then
-  echo "== app/t2cd: DNS forwarder sidecar ($(stat -f %z "$T2CD" 2>/dev/null || stat -c %s "$T2CD") bytes, static ARMv7 musl)"
+  echo "== app/t2cd: DNS forwarder sidecar ($(stat -c %s "$T2CD" 2>/dev/null || stat -f %z "$T2CD") bytes, static ARMv7 musl)"
   head -c 20 "$T2CD" | xxd -p | grep -q '^7f454c46010101' || { echo "$T2CD is not a 32-bit little-endian ELF" >&2; exit 1; }
   cp "$T2CD" "$WORK/customer/app/t2cd"; chmod 755 "$WORK/customer/app/t2cd"
 else
@@ -158,7 +158,7 @@ sh -n src/app/t2c_dev.sh
 install -m 755 src/app/t2c_dev.sh "$WORK/customer/app/t2c_dev.sh"
 T2CUI=rust/t2cui/target/armv7-unknown-linux-musleabihf/release/t2cui
 if [ -f "$T2CUI" ] && [ "${T2C_NO_T2CUI:-0}" != 1 ]; then
-  echo "== app/t2cui: Rust UI server ($(stat -f %z "$T2CUI" 2>/dev/null || stat -c %s "$T2CUI") bytes, dynamic musl); default UI, /mnt/UDISK/t2c_ui_stock opts out"
+  echo "== app/t2cui: Rust UI server ($(stat -c %s "$T2CUI" 2>/dev/null || stat -f %z "$T2CUI") bytes, dynamic musl); default UI, /mnt/UDISK/t2c_ui_stock opts out"
   head -c 20 "$T2CUI" | xxd -p | grep -q '^7f454c46010101' || { echo "$T2CUI is not a 32-bit little-endian ELF" >&2; exit 1; }
   cp "$T2CUI" "$WORK/customer/app/t2cui"; chmod 755 "$WORK/customer/app/t2cui"
 else
@@ -223,11 +223,11 @@ rm -f "$WORK/customer.sqfs"
 # overrides.
 SQFS_BLOCK=${T2C_SQFS_BLOCK:-1048576}
 mksquashfs "$WORK/customer" "$WORK/customer.sqfs" -comp xz -b "$SQFS_BLOCK" -Xdict-size "$SQFS_BLOCK" -noappend -all-root -no-xattrs -no-progress -quiet -pf "$WORK/pseudo.txt"
-CUST_SZ=$(stat -f %z "$WORK/customer.sqfs" 2>/dev/null || stat -c %s "$WORK/customer.sqfs")
+CUST_SZ=$(stat -c %s "$WORK/customer.sqfs" 2>/dev/null || stat -f %z "$WORK/customer.sqfs")
 echo "   customer squashfs: $CUST_SZ bytes (partition 6553600, block $SQFS_BLOCK)"
 [ "$CUST_SZ" -le 6553600 ] || { echo "customer squashfs does not fit the 0x640000 partition" >&2; exit 1; }
-ORIG=$(stat -f %z "$WORK/swu/customer" 2>/dev/null || stat -c %s "$WORK/swu/customer")
-NEW=$(stat -f %z "$WORK/customer.sqfs" 2>/dev/null || stat -c %s "$WORK/customer.sqfs")
+ORIG=$(stat -c %s "$WORK/swu/customer" 2>/dev/null || stat -f %z "$WORK/swu/customer")
+NEW=$(stat -c %s "$WORK/customer.sqfs" 2>/dev/null || stat -f %z "$WORK/customer.sqfs")
 echo "   customer: original $ORIG bytes -> new $NEW bytes"
 cp "$WORK/customer.sqfs" "$WORK/swu/customer"
 

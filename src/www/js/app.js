@@ -5,7 +5,7 @@
   var CONFIG = {
     // Firmware update server (<base>/<branch>/version.json). Fixed on purpose: the page
     // offers no way to install firmware from anywhere else.
-    UPDATE_BASE_URL: 'https://raw.githubusercontent.com/taylor224/cpc200-t2c/main/updates',
+    UPDATE_BASE_URL: '/kein-online-update',
     // Background update check: first this long after the page connects, then at this interval.
     UPDATE_FIRST_MS: 30000,
     UPDATE_CHECK_MS: 6 * 3600 * 1000,
@@ -540,9 +540,47 @@
 
   /* --------------------------------------------------------- bluetooth */
 
+  /* The vendor UI does not call a paired iPhone after a cold start (only the Bluetooth PAN did, as
+   * a side effect). So the page does it: once per page load, until a phone has been seen. The phone
+   * connected last from this page goes first (twice), then all paired ones in turn; unknown = in turn.
+   * A phone that is already in the WLAN comes back by itself in ~3 s, hence the first pause. */
+  var AUTO_BT_FIRST = 6000, AUTO_BT_EVERY = 20000, AUTO_BT_TRIES = 9;
+  var autoBtTimer = 0, autoBtN = 0, autoBtDone = false;
+  function autoBtStop() { autoBtDone = true; clearTimeout(autoBtTimer); autoBtTimer = 0; }
+  function autoBtStart() {
+    if (autoBtDone || autoBtTimer) return;
+    autoBtTimer = setTimeout(autoBtTick, AUTO_BT_FIRST);
+  }
+  function autoBtIdle() {
+    return link.open && !state.btconn && !state.phone && !state.linking && state.link < 1 &&
+      !state.elsewhere && !state.updating && !document.hidden && $('auto').checked;
+  }
+  function autoBtTick() {
+    autoBtTimer = 0;
+    if (autoBtDone) return;
+    if (state.btconn || state.phone || state.link > 0) { autoBtStop(); return; }
+    if (autoBtN >= AUTO_BT_TRIES) { autoBtStop(); logEvent('bt-auto', 'gave up'); return; }
+    autoBtTimer = setTimeout(autoBtTick, AUTO_BT_EVERY);
+    if (!autoBtIdle()) return;
+    fetch('/tsl/bt', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
+      if (autoBtDone || !autoBtIdle()) return;
+      var macs = (list || []).map(function (e) { return String(e).substr(1, 12); })
+        .filter(function (m) { return /^[0-9A-Fa-f]{12}$/.test(m); });
+      if (!macs.length) return;
+      var last = macs.indexOf(store.get('btLast', ''));
+      if (last > 0) macs.unshift(macs.splice(last, 1)[0]);
+      var mac = macs[(last < 0 ? autoBtN : Math.max(0, autoBtN - 1)) % macs.length];
+      autoBtN++;
+      logEvent('bt-auto', 'try ' + autoBtN);
+      btConnect(mac);
+    }).catch(function (e) { console.warn('bt-auto', e && e.message); });
+  }
+
   function btChanged(mac) {
     if (mac) {
+      autoBtStop();
       if (mac !== state.btconn) {
+        store.set('btLast', mac);
         state.btconn = mac;
         if (state.btdelay === mac) state.btdelay = null;
         if (state.page === 'devices') updateBtList();
@@ -585,9 +623,9 @@
         var act = document.createElement('div'); act.className = 'dev-actions';
         var b1 = document.createElement('button'); b1.className = 'btn btn-sm ' + (isConn ? 'btn-secondary' : 'btn-primary');
         b1.textContent = isConn ? t('dev.disconnect') : t('dev.connect');
-        b1.onclick = function () { if (!requireLink()) return; isConn ? btDisconnect(mac) : btConnect(mac); };
+        b1.onclick = function () { if (!requireLink()) return; autoBtStop(); isConn ? btDisconnect(mac) : btConnect(mac); };
         var b2 = document.createElement('button'); b2.className = 'btn btn-sm btn-secondary'; b2.textContent = t('dev.forget');
-        b2.onclick = function () { if (!requireLink()) return; btForget(mac); };
+        b2.onclick = function () { if (!requireLink()) return; autoBtStop(); btForget(mac); };
         act.appendChild(b1); act.appendChild(b2);
         row.appendChild(nm); row.appendChild(act); el.appendChild(row);
       });
@@ -607,6 +645,15 @@
     $('nav-cellular').classList.add('hidden');
     $('row-btnet').classList.add('hidden');
     return [md[0], 'BT', 'PanNet', md[1]].join('-');
+  }
+
+  function wifiQrText(ssid, psk) {
+    function esc(s) { return String(s).replace(/([\\;,:"])/g, '\\$1'); }
+    return 'WIFI:T:WPA;S:' + esc(ssid) + ';P:' + esc(psk) + ';;';
+  }
+  function showQr(text) {
+    var qr = $('qr'); qr.innerHTML = '';
+    try { new QRCode(qr, { text: text, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { qr.textContent = text; }
   }
 
   function updateCell(j) {
@@ -924,6 +971,7 @@
     $('wifi-psk').value = j.psk || '';
     $('wifi-ch').textContent = channelLabel(j.ch);
     $('auto').checked = !!j.auto;
+    autoBtStart();
     if ($('usb-sw')) $('usb-sw').checked = !!j.usb;
     $('night').checked = j.night > 2;
     segSet('seg-night', j.night > 2 ? j.night - 3 : j.night);
@@ -1152,6 +1200,10 @@
       if (!card.classList.contains('hidden')) { card.classList.add('hidden'); $('btn-qr').textContent = t('home.show_qr'); return; }
       if (!requireLink()) return;
       $('qr').innerHTML = ''; card.classList.remove('hidden'); $('btn-qr').textContent = t('home.hide_qr');
+      // the vendor UI never answers the QR request: build the Wi-Fi code from the settings the page
+      // already has; an answer (Rust UI) replaces it
+      var j = state.init || {};
+      if (j.ssid && j.psk) showQr(wifiQrText(j.ssid, j.psk));
       link.cmd(CMD.QR);
     };
 
@@ -1279,10 +1331,7 @@
       .on('reload', reload)
       .on('video', function (bytes) { if (state.link > 1) presenter.feedH264(bytes); })
       .on('videodrop', function () { presenter.noteDrop(); })
-      .on('qr', function (text) {
-        var qr = $('qr'); qr.innerHTML = '';
-        try { new QRCode(qr, { text: text, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { qr.textContent = text; }
-      })
+      .on('qr', showQr)
       .on('pingtimeout', function () { logEvent('pingtimeout'); if (state.updating) updateFailed(); else if (state.link > 0) switchVideo(-1); })
       .on('superseded', onSuperseded)
       .on('close', function (code) { logEvent('close', code === undefined ? 'dropped' : code); switchVideo(-1); })

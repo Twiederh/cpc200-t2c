@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-store">
 <script>/* The car browser typed 192.168.3.1: this page is for phones, the CarPlay page lives on the Rust UI's plain-IP port */
-if (/Tesla/.test(navigator.userAgent) && location.port !== '8080') { location.replace('http://' + location.hostname + ':8080/'); }</script>
+if (/Tesla/.test(navigator.userAgent) && location.hostname !== '101.200.208.6') { location.replace('http://101.200.208.6/'); }</script>
 <title>Carlinkit T2C</title>
 <link rel="stylesheet" href="/css/ota.css">
 </head>
@@ -15,11 +15,10 @@ if (/Tesla/.test(navigator.userAgent) && location.port !== '8080') { location.re
   <div class="brand"><span class="brand-name">CARPLAY</span><span class="brand-sub">Carlinkit T2C</span></div>
   <select id="lang" class="lang" aria-label="Language">
     <option value="auto">Auto</option>
+    <option value="de">Deutsch</option>
     <option value="en">English</option>
     <option value="ko">한국어</option>
     <option value="ja">日本語</option>
-    <option value="zh-CN">简体中文</option>
-    <option value="zh-TW">繁體中文</option>
   </select>
 </header>
 <main>
@@ -78,14 +77,14 @@ if (/Tesla/.test(navigator.userAgent) && location.port !== '8080') { location.re
       <a class="btn" id="btn-log" href="/cgi-bin/t2c.cgi?a=log" download="t2c-log.txt" data-i18n="sys.log"></a>
       <button class="btn btn-danger" id="btn-reset" data-i18n="sys.reset"></button>
     </div>
-    <div class="row" id="row-ui">
+    <div class="row hidden" id="row-ui">
       <div class="row-main"><div class="row-title" data-i18n="sys.ui"></div><div class="hint" data-i18n="sys.ui_hint"></div></div>
       <div class="actions">
         <button class="btn" id="btn-ui-rust" data-i18n="sys.ui_rust"></button>
         <button class="btn" id="btn-ui-stock" data-i18n="sys.ui_stock"></button>
       </div>
     </div>
-    <div class="row" id="row-usb">
+    <div class="row hidden" id="row-usb">
       <div class="row-main"><div class="row-title" data-i18n="sys.usb"></div><div class="hint" data-i18n="sys.usb_hint"></div></div>
       <div class="actions">
         <button class="btn" id="btn-usb-on" data-i18n="sys.usb_on"></button>
@@ -119,12 +118,18 @@ if (/Tesla/.test(navigator.userAgent) && location.port !== '8080') { location.re
     </div>
   </section>
   <section class="card" id="carplay-link">
-    <div class="actions"><a class="btn btn-primary" id="btn-carplay" href="/">Go to CarPlay</a></div>
-    <p class="hint">CarPlay page on this adapter (port 8080): open it from the car browser or any device on the hotspot.</p>
+    <div class="actions"><a class="btn btn-primary" id="btn-carplay" href="/">CarPlay öffnen</a></div>
+    <p class="hint">Im Tesla: http://101.200.208.6/ · Am Mac oder iPhone: http://192.168.3.1:8080/ (beides nur im WLAN dieses Adapters).</p>
   </section>
   <footer class="foot" id="foot"></footer>
 </main>
-<script>document.getElementById('btn-carplay').href = 'http://' + location.hostname + ':8080/';</script>
+<script>(function () {
+  var b = document.getElementById('btn-carplay'), local = 'http://192.168.3.1:8080/';
+  b.href = 'http://101.200.208.6/';
+  if (/Tesla/.test(navigator.userAgent) || !window.fetch) return;
+  // the local address is used only once it has answered
+  fetch(local, { mode: 'no-cors', cache: 'no-store' }).then(function () { b.href = local; }, function () {});
+})();</script>
 <div id="toast" class="toast hidden"></div>
 <div id="modal" class="modal hidden"><div class="modal-box"><p id="modal-text"></p>
   <div class="actions"><button class="btn" id="modal-cancel" data-i18n="cancel"></button><button class="btn btn-primary" id="modal-ok" data-i18n="ok"></button></div></div></div>

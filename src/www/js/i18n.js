@@ -1,5 +1,5 @@
 /* Client-side i18n for the T2C Tesla web UI.
- * Languages: en, zh-CN, zh-TW, ko, ja.
+ * Languages: de (default), en, ko, ja.
  * The device firmware can only persist zh-CN / zh-TW / en / auto, so the
  * chosen language is stored in localStorage and the server index is used only
  * as a hint when nothing is stored.
@@ -7,8 +7,8 @@
 (function (global) {
   'use strict';
 
-  var LANGS = ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
-  var NAMES = { en: 'English', 'zh-CN': '简体中文', 'zh-TW': '繁體中文', ko: '한국어', ja: '日本語' };
+  var LANGS = ['de', 'en', 'ko', 'ja'];
+  var NAMES = { de: 'Deutsch', en: 'English', ko: '한국어', ja: '日本語' };
 
   var T = {};
 
@@ -99,6 +99,94 @@
     // 26101701: takeover retry, decoder step-down, event log
     'home.retry_in': 'reconnecting in {s} s', 'about.events': 'Recent events', 'about.events_hint': 'Connections, takeovers, session restarts, decoder warnings', 'about.events_show': 'Show', 'about.events_none': 'No events recorded yet.', 'about.events_clear': 'Clear',
     'video.loading': 'Loading the video decoder… (waiting for the connection)', 'video.transient': 'The video decoder could not be set up (connection or GPU). Using Picture for now; Video is tried again in 10 minutes.'
+  };
+
+  T.de = {
+    'nav.home': 'Start', 'nav.devices': 'Geräte', 'nav.cellular': 'Mobilfunk', 'nav.wifi': 'WLAN',
+    'nav.bluetooth': 'Bluetooth', 'nav.display': 'Anzeige', 'nav.language': 'Sprache',
+    'nav.system': 'System', 'nav.about': 'Info', 'nav.reload': 'Neu laden',
+
+    'home.title': 'CarPlay', 'home.subtitle': 'Kabelloses CarPlay für Tesla',
+    'home.pair_title': 'iPhone koppeln',
+    'home.step1': 'Bluetooth und WLAN am iPhone einschalten.',
+    'home.step2': 'Unter Einstellungen › Bluetooth auswählen:',
+    'home.step3': 'Kopplungsanfrage bestätigen. CarPlay startet automatisch.',
+    'home.bt_name': 'Bluetooth-Name', 'home.show_qr': 'QR-Code zeigen', 'home.hide_qr': 'QR-Code ausblenden', 'home.reboot': 'Adapter neu starten', 'home.reboot_hint': 'Startet den Adapter neu. CarPlay ist nach etwa einer Minute wieder da.', 'home.reboot_btn': 'Neu starten', 'home.reboot_confirm': 'Adapter neu starten? CarPlay ist nach etwa einer Minute wieder da.', 'home.usb': 'USB-Konsole', 'home.usb_hint': 'Root-Zugang für einen Laptop am USB-C-Anschluss. Im Auto ausgeschaltet lassen.',
+    'home.qr_hint': 'Scannen verbindet das iPhone mit dem WLAN. CarPlay zuerst über Bluetooth koppeln.', 'home.connecting': 'Verbinden …',
+    'home.waiting': 'Warte auf das iPhone', 'home.connected': 'iPhone verbunden',
+    'home.starting': 'CarPlay startet …', 'home.open_carplay': 'CarPlay öffnen', 'home.car_ui': 'iPhone verbunden · Einstellungen',
+    'home.elsewhere': 'CarPlay ist auf einem anderen Bildschirm geöffnet', 'home.use_here': 'Hier anzeigen',
+    'home.reload_loop': 'Die Seite wurde mehrfach ohne Erfolg neu geladen und hat angehalten. Bitte den Adapter prüfen und die Seite dann von Hand neu laden.',
+    'home.elsewhere_hint': 'Der Adapter kann nur einen Bildschirm gleichzeitig bedienen, und gerade hat sich ein anderer Browser verbunden. CarPlay wieder hier anzeigen?',
+    'home.open_settings': 'Einstellungen', 'home.last_device': 'Zuletzt verbunden',
+
+    'dev.auto': 'Automatisch verbinden', 'dev.auto_hint': 'Verbindet sich von selbst mit dem zuletzt genutzten iPhone',
+    'dev.paired': 'Gekoppelte iPhones', 'dev.none': 'Noch keine gekoppelten iPhones',
+    'dev.or_pair': 'Oder ein neues iPhone per Bluetooth koppeln:',
+    'dev.connect': 'Verbinden', 'dev.disconnect': 'Trennen', 'dev.forget': 'Entfernen',
+    'dev.connected': 'Verbunden',
+
+    'cell.dial': 'Datenverbindung', 'cell.connected': 'Verbunden', 'cell.not_connected': 'Nicht verbunden',
+    'cell.signal': 'Signal', 'cell.carrier': 'Zugangspunkt (APN)', 'cell.refresh': 'Aktualisieren',
+    'cell.none': 'Kein Mobilfunkmodem', 'cell.na': 'k. A.',
+
+    'wifi.ssid': 'Netzwerkname', 'wifi.password': 'Passwort', 'wifi.show': 'Anzeigen', 'wifi.hide': 'Verbergen',
+    'wifi.change_pw': 'Passwort ändern', 'wifi.channel': 'Kanal', 'wifi.band24': '2,4 GHz', 'wifi.band5': '5 GHz',
+    'wifi.auto': 'Automatisch', 'wifi.rec40': '40-MHz-Kanäle, empfohlen', 'wifi.pw_title': 'WLAN-Passwort festlegen', 'wifi.pw_new': 'Neues Passwort',
+    'wifi.pw_rule': '8 bis 11 Buchstaben oder Ziffern, keine Sonderzeichen.',
+    'wifi.pw_changed': 'Passwort geändert. Bitte mit dem neuen Passwort verbinden:',
+    'wifi.pw_warn': 'Beim Ändern des Passworts werden alle verbundenen Geräte getrennt.',
+    'wifi.channel_hint': 'Beim Kanalwechsel startet das WLAN kurz neu.',
+
+    'bt.name': 'Bluetooth-Name', 'bt.modem': 'Internet über Bluetooth',
+    'bt.modem_hint': 'Nutzt die mobilen Daten des iPhones über Bluetooth statt des eingebauten 4G-Modems. Dafür am iPhone zuerst den Persönlichen Hotspot einschalten und die Freigabe über Bluetooth erlauben. Das iPhone muss online bleiben.',
+
+    'disp.theme': 'Erscheinungsbild', 'disp.theme_light': 'Hell', 'disp.theme_dark': 'Dunkel', 'disp.theme_auto': 'Wie Nachtmodus',
+    'disp.night': 'Nachtmodus', 'disp.night_hint': 'Das iPhone zeigt CarPlay dunkel an',
+    'disp.night_sched': 'Automatischer Nachtmodus', 'disp.night_off': 'Aus', 'disp.night_18': '18:00 – 06:00', 'disp.night_19': '19:00 – 07:00',
+    'disp.res': 'Bildqualität', 'disp.q_ultra': 'Ultra', 'disp.q_high': 'Hoch', 'disp.q_balanced': 'Mittel', 'disp.q_low': 'Niedrig', 'disp.q_ultralow': 'Minimal',
+    'disp.res_hint': 'Höher: schärferes Bild, kleinere CarPlay-Symbole, mehr Last für WLAN und Browser. Niedriger: größere Symbole, weniger Last. Eine Änderung startet CarPlay kurz neu.',
+    'disp.fps': 'Bildrate', 'disp.fps_standard': 'Standard', 'disp.fps_smooth': 'Flüssig',
+    'disp.mode': 'Übertragung', 'disp.mode_auto': 'Automatisch', 'disp.mode_picture': 'Einzelbilder', 'disp.mode_video': 'Video',
+    'disp.mode_hint': 'Video überträgt den H.264-Strom des iPhones direkt und braucht 3- bis 5-mal weniger WLAN-Bandbreite. Automatisch nutzt Einzelbilder nur, wenn der Browser kein Video verarbeiten kann.',
+    'video.slow': 'Der Browser kommt bei dieser Bildqualität nicht nach. Falls das Bild ruckelt, unter Anzeige eine niedrigere Qualität oder die Bildrate Standard wählen.',
+    'video.unsupported': 'Dieser Browser unterstützt kein Video. Es werden Einzelbilder verwendet.',
+    'video.keyframe': 'Warte auf das nächste vollständige Bild …',
+    'disp.fit': 'Bildanpassung', 'disp.fit_contain': 'Einpassen', 'disp.fit_cover': 'Füllen', 'disp.fit_stretch': 'Strecken',
+    'disp.stats': 'Leistungsanzeige', 'disp.stats_hint': 'Blendet Bildrate, Bandbreite und Dekodierzeit im Bild ein',
+    'disp.session': 'Aktuelle CarPlay-Größe',
+
+    'lang.title': 'Sprache', 'lang.auto': 'Automatisch', 'lang.hint': 'Automatisch richtet sich nach der Sprache des Tesla-Browsers.',
+
+    'sys.online': 'Internetprüfung', 'sys.online_hint': 'Prüft regelmäßig, ob das Internet über den Adapter erreichbar ist',
+    'sys.driver': 'Fahrerseite', 'sys.lhd': 'Linkslenker', 'sys.rhd': 'Rechtslenker',
+    'sys.car_name': 'Fahrzeugname am iPhone', 'sys.car_name_hint': 'So heißt das verbundene Auto am iPhone',
+    'sys.icon': 'Fahrzeugsymbol am iPhone', 'sys.icon_default': 'Standard', 'sys.icon_custom': 'Eigenes',
+    'sys.tesla_tm': 'Tesla und das Tesla-Logo sind Marken der Tesla, Inc., eingetragen in den USA und anderen Ländern.',
+    'sys.mic_test': 'Mikrofontest', 'sys.open_mic_test': 'Testseite öffnen',
+
+    'about.update': 'Softwareupdate', 'about.check': 'Nach Updates suchen', 'about.model': 'Modell',
+    'about.fw': 'Firmware', 'about.hw': 'Hardware', 'about.uuid': 'UUID', 'about.reset': 'Werkseinstellungen',
+    'about.reset_btn': 'Zurücksetzen', 'about.reset_confirm': 'Auf Werkseinstellungen zurücksetzen? Alle Kopplungen und Einstellungen werden gelöscht.',
+    'about.latest': 'Die Software ist aktuell.', 'about.new_version': 'Eine neue Version ist verfügbar. Jetzt aktualisieren?',
+    'about.update_ok': 'Update erfolgreich. Der Adapter startet neu.',
+    'about.update_fail': 'Update fehlgeschlagen. Bitte die Internetverbindung prüfen und erneut versuchen.',
+    'about.downloading': 'Wird geladen', 'about.installing': 'Wird installiert', 'about.keep_power': 'Den Adapter bis zum Neustart nicht ausstecken.',
+    'about.net_error': 'Netzwerkproblem. Verbindung prüfen und neu laden?',
+    'about.ws_lost': 'Keine Verbindung zum Adapter. Seite neu laden?',
+    'home.update_avail': 'Neues Update verfügbar ({v})', 'home.update_view': 'Ansehen',
+    'about.new_version_v': 'Version {v} ist verfügbar (installiert: {cur}).', 'about.notes_none': 'Keine Versionshinweise.',
+    'about.update_hint': 'Das Update wird geladen und auf dem Adapter installiert. Danach startet er neu (etwa 5 bis 6 Minuten). So lange nicht ausstecken.',
+    'about.later': 'Später', 'about.update_now': 'Aktualisieren', 'about.new_short': 'Update {v} verfügbar',
+    'about.check_fail': 'Online-Updates sind in dieser angepassten Firmware abgeschaltet.',
+
+    'dlg.ok': 'OK', 'dlg.cancel': 'Abbrechen', 'dlg.save': 'Sichern', 'dlg.reload': 'Neu laden', 'dlg.close': 'Schließen',
+    'dlg.yes': 'Ja', 'video.nosignal': 'Kein Bild vom iPhone',
+    'video.backlist': 'Nicht autorisiertes Gerät', 'video.touch_hint': 'Zum Bedienen tippen',
+
+    'stat.fps': 'fps', 'stat.kbps': 'kbit/s', 'stat.decode': 'Dekodierung', 'stat.dropped': 'verworfen', 'stat.mode': 'Modus',
+    'home.retry_in': 'neuer Versuch in {s} s', 'about.events': 'Letzte Ereignisse', 'about.events_hint': 'Verbindungen, Bildschirmwechsel, Neustarts und Videowarnungen', 'about.events_show': 'Anzeigen', 'about.events_none': 'Noch keine Ereignisse aufgezeichnet.', 'about.events_clear': 'Löschen',
+    'video.loading': 'Video wird vorbereitet … (warte auf die Verbindung)', 'video.transient': 'Video konnte nicht gestartet werden (Verbindung oder Grafik). Vorerst werden Einzelbilder verwendet, in 10 Minuten folgt ein neuer Versuch.'
   };
 
   T.ko = {
@@ -279,183 +367,7 @@
     'video.loading': '動画デコーダーを読み込み中…（接続待ち）', 'video.transient': '動画デコーダーを準備できませんでした（接続または GPU）。しばらく画像方式を使い、10 分後に動画を再試行します。'
   };
 
-  T['zh-CN'] = {
-    'nav.home': '首页', 'nav.devices': '设备', 'nav.cellular': '蜂窝网络', 'nav.wifi': 'Wi‑Fi',
-    'nav.bluetooth': '蓝牙', 'nav.display': '显示', 'nav.language': '语言',
-    'nav.system': '系统', 'nav.about': '关于', 'nav.reload': '刷新页面',
 
-    'home.title': 'CarPlay', 'home.subtitle': '为 Tesla 打造的无线 CarPlay',
-    'home.pair_title': '配对您的 iPhone',
-    'home.step1': '在 iPhone 上打开蓝牙和 Wi‑Fi。',
-    'home.step2': '在“设置 › 蓝牙”中选择：',
-    'home.step3': '接受配对请求后，CarPlay 会自动启动。',
-    'home.bt_name': '蓝牙名称', 'home.show_qr': '显示二维码', 'home.hide_qr': '隐藏二维码', 'home.reboot': '重启适配器', 'home.reboot_hint': '重启适配器，CarPlay 大约 1 分钟后重新连接。', 'home.reboot_btn': '重启', 'home.reboot_confirm': '要重启适配器吗？CarPlay 大约 1 分钟后重新连接。', 'home.usb': 'USB 控制台', 'home.usb_hint': '通过 USB-C 口向笔记本提供 root shell。车内请关闭。',
-    'home.qr_hint': '用 iPhone 相机扫描', 'home.connecting': '连接中…',
-    'home.waiting': '等待 iPhone', 'home.connected': 'iPhone 已连接',
-    'home.starting': '正在启动 CarPlay…', 'home.open_carplay': '打开 CarPlay', 'home.car_ui': 'iPhone 已连接 · 设置',
-    'home.elsewhere': 'CarPlay 正在其他屏幕上使用', 'home.use_here': '在此屏幕使用',
-    'home.reload_loop': '页面反复重新加载仍未生效，已停止。请检查适配器后手动刷新。',
-    'home.elsewhere_hint': '适配器一次只能连接一个屏幕，另一个浏览器刚刚已连接。要切换回此屏幕吗？',
-    'home.open_settings': '设置', 'home.last_device': '上次连接',
-
-    'dev.auto': '自动连接', 'dev.auto_hint': '自动重新连接上次使用的 iPhone',
-    'dev.paired': '已配对的 iPhone', 'dev.none': '暂无已配对的 iPhone',
-    'dev.or_pair': '或通过蓝牙配对新的 iPhone：',
-    'dev.connect': '连接', 'dev.disconnect': '断开', 'dev.forget': '删除',
-    'dev.connected': '已连接',
-
-    'cell.dial': '数据连接', 'cell.connected': '已连接', 'cell.not_connected': '未连接',
-    'cell.signal': '信号强度', 'cell.carrier': '运营商', 'cell.refresh': '刷新',
-    'cell.none': '无蜂窝模块', 'cell.na': '无',
-
-    'wifi.ssid': '网络名称', 'wifi.password': '密码', 'wifi.show': '显示', 'wifi.hide': '隐藏',
-    'wifi.change_pw': '修改密码', 'wifi.channel': '信道', 'wifi.band24': '2.4 GHz', 'wifi.band5': '5 GHz',
-    'wifi.auto': '自动', 'wifi.rec40': '40 MHz 信道，推荐', 'wifi.pw_title': '设置网络密码', 'wifi.pw_new': '新密码',
-    'wifi.pw_rule': '请使用 8～11 位英文或数字，不支持特殊字符。',
-    'wifi.pw_changed': '密码已修改，请使用新密码重新连接：',
-    'wifi.pw_warn': '修改密码将断开当前已连接的所有设备。',
-    'wifi.channel_hint': '更改信道会短暂重启热点。',
-
-    'bt.name': '蓝牙名称', 'bt.modem': '蓝牙调制解调器',
-    'bt.modem_hint': '通过蓝牙使用手机的蜂窝数据，替代内置 4G。请先在手机上打开个人热点并允许通过蓝牙共享网络。手机需保持联网。',
-
-    'disp.theme': '外观', 'disp.theme_light': '浅色', 'disp.theme_dark': '深色', 'disp.theme_auto': '跟随夜间模式',
-    'disp.night': '夜间模式', 'disp.night_hint': '请求 iPhone 以深色外观绘制 CarPlay',
-    'disp.night_sched': '自动夜间模式', 'disp.night_off': '关闭', 'disp.night_18': '18:00 – 06:00', 'disp.night_19': '19:00 – 07:00',
-    'disp.res': '画质', 'disp.q_ultra': '超高分辨率', 'disp.q_high': '高分辨率', 'disp.q_balanced': '均衡', 'disp.q_low': '低分辨率', 'disp.q_ultralow': '超低分辨率',
-    'disp.res_hint': '画质越高越清晰、图标越小，Wi‑Fi 和解码负担越大；越低图标越大、越流畅。更改后 CarPlay 会短暂重连，不会自动更改。',
-    'disp.fps': '帧率', 'disp.fps_standard': '标准', 'disp.fps_smooth': '流畅',
-    'disp.mode': '视频传输方式', 'disp.mode_auto': '自动', 'disp.mode_picture': '图片', 'disp.mode_video': '视频',
-    'disp.mode_hint': '“视频”直接传输 iPhone 的 H.264 并在浏览器中解码：Wi‑Fi 带宽减少 3～5 倍，适配器无需转码。“自动”仅在浏览器无法解码视频时使用“图片”(MJPEG)。',
-    'video.slow': '当前画质下浏览器的视频解码跟不上。如画面卡顿，请在“显示”中降低画质或将帧率改为标准。',
-    'video.unsupported': '此浏览器不支持视频方式，使用“图片”方式。',
-    'video.keyframe': '等待关键帧…',
-    'disp.fit': '画面适配', 'disp.fit_contain': '适应', 'disp.fit_cover': '填充', 'disp.fit_stretch': '拉伸',
-    'disp.stats': '性能叠加层', 'disp.stats_hint': '在画面上显示帧率、带宽和解码耗时',
-    'disp.session': '当前 CarPlay 分辨率',
-
-    'lang.title': '语言', 'lang.auto': '自动', 'lang.hint': '“自动”跟随 Tesla 浏览器的语言。',
-
-    'sys.online': '联网检测', 'sys.online_hint': '定期检测通过适配器的互联网连通性',
-    'sys.driver': '驾驶位', 'sys.lhd': '左驾', 'sys.rhd': '右驾',
-    'sys.car_name': 'iPhone 上显示的车辆名称', 'sys.car_name_hint': '在 iPhone 上显示为已连接的车辆（仅 iOS）',
-    'sys.icon': 'iPhone 上显示的车辆图标', 'sys.icon_default': '默认', 'sys.icon_custom': '自定义',
-    'sys.tesla_tm': 'Tesla 及 Tesla 标志是 Tesla, Inc. 在美国及其他国家/地区注册的商标。',
-    'sys.mic_test': '麦克风测试', 'sys.open_mic_test': '打开测试页面',
-
-    'about.update': '软件更新', 'about.check': '检查更新', 'about.model': '型号',
-    'about.fw': '固件', 'about.hw': '硬件', 'about.uuid': 'UUID', 'about.reset': '恢复出厂设置',
-    'about.reset_btn': '重置', 'about.reset_confirm': '确定恢复出厂设置？所有配对和设置都将被清除。',
-    'about.latest': '已是最新版本。', 'about.new_version': '发现新版本，是否立即更新？',
-    'about.update_ok': '更新成功，适配器正在重启。',
-    'about.update_fail': '更新失败，请检查网络连接后重试。',
-    'about.downloading': '正在下载', 'about.installing': '正在安装', 'about.keep_power': '请在重启完成前保持适配器供电。',
-    'about.net_error': '网络异常，请确认网络连接。是否刷新？',
-    'about.ws_lost': '未连接到适配器，是否刷新页面？',
-    'home.update_avail': '有新的更新（{v}）', 'home.update_view': '查看',
-    'about.new_version_v': '可以安装新版本 {v}（当前 {cur}）。', 'about.notes_none': '没有更新说明。',
-    'about.update_hint': '下载更新并安装到适配器后，适配器会重新启动（约 5–6 分钟）。完成前请保持适配器供电。',
-    'about.later': '稍后', 'about.update_now': '更新', 'about.new_short': '新版本 {v}',
-    'about.check_fail': '无法获取更新信息，请检查网络连接。',
-
-    'dlg.ok': '确定', 'dlg.cancel': '取消', 'dlg.save': '保存', 'dlg.reload': '刷新', 'dlg.close': '关闭',
-    'dlg.yes': '是', 'video.nosignal': '没有来自 iPhone 的画面',
-    'video.backlist': '未授权设备', 'video.touch_hint': '点按以操作',
-
-    'stat.fps': 'fps', 'stat.kbps': 'kbit/s', 'stat.decode': '解码', 'stat.dropped': '丢帧', 'stat.mode': '模式',
-    // 26101701: takeover retry, decoder step-down, event log
-    'home.retry_in': '{s} 秒后重新连接', 'about.events': '最近事件', 'about.events_hint': '连接、屏幕切换、会话重启、解码警告记录', 'about.events_show': '查看', 'about.events_none': '暂无事件记录。', 'about.events_clear': '清除',
-    'video.loading': '正在加载视频解码器…（等待连接）', 'video.transient': '无法准备视频解码器（连接或 GPU 问题）。暂时使用图片模式，10 分钟后重试视频。'
-  };
-
-  T['zh-TW'] = {
-    'nav.home': '首頁', 'nav.devices': '裝置', 'nav.cellular': '行動網路', 'nav.wifi': 'Wi‑Fi',
-    'nav.bluetooth': '藍牙', 'nav.display': '顯示', 'nav.language': '語言',
-    'nav.system': '系統', 'nav.about': '關於', 'nav.reload': '重新整理頁面',
-
-    'home.title': 'CarPlay', 'home.subtitle': '為 Tesla 打造的無線 CarPlay',
-    'home.pair_title': '配對您的 iPhone',
-    'home.step1': '在 iPhone 上開啟藍牙與 Wi‑Fi。',
-    'home.step2': '在「設定 › 藍牙」中選擇：',
-    'home.step3': '接受配對要求後，CarPlay 會自動啟動。',
-    'home.bt_name': '藍牙名稱', 'home.show_qr': '顯示 QR Code', 'home.hide_qr': '隱藏 QR Code', 'home.reboot': '重新啟動轉接器', 'home.reboot_hint': '重新啟動轉接器，CarPlay 約 1 分鐘後會重新連線。', 'home.reboot_btn': '重新啟動', 'home.reboot_confirm': '要重新啟動轉接器嗎？CarPlay 約 1 分鐘後會重新連線。', 'home.usb': 'USB 主控台', 'home.usb_hint': '透過 USB-C 連接埠提供筆電 root shell。車內請關閉。',
-    'home.qr_hint': '用 iPhone 相機掃描', 'home.connecting': '連線中…',
-    'home.waiting': '等待 iPhone', 'home.connected': 'iPhone 已連線',
-    'home.starting': '正在啟動 CarPlay…', 'home.open_carplay': '開啟 CarPlay', 'home.car_ui': 'iPhone 已連線 · 設定',
-    'home.elsewhere': 'CarPlay 正在其他螢幕上使用', 'home.use_here': '在此螢幕使用',
-    'home.reload_loop': '頁面反覆重新載入仍未生效，已停止。請檢查轉接器後手動重新整理。',
-    'home.elsewhere_hint': '轉接器一次只能連線一個螢幕，另一個瀏覽器剛剛已連線。要切換回此螢幕嗎？',
-    'home.open_settings': '設定', 'home.last_device': '上次連線',
-
-    'dev.auto': '自動連線', 'dev.auto_hint': '自動重新連線上次使用的 iPhone',
-    'dev.paired': '已配對的 iPhone', 'dev.none': '尚無已配對的 iPhone',
-    'dev.or_pair': '或透過藍牙配對新的 iPhone：',
-    'dev.connect': '連線', 'dev.disconnect': '中斷連線', 'dev.forget': '移除',
-    'dev.connected': '已連線',
-
-    'cell.dial': '數據連線', 'cell.connected': '已連線', 'cell.not_connected': '未連線',
-    'cell.signal': '訊號強度', 'cell.carrier': '電信業者', 'cell.refresh': '重新整理',
-    'cell.none': '無行動網路模組', 'cell.na': '無',
-
-    'wifi.ssid': '網路名稱', 'wifi.password': '密碼', 'wifi.show': '顯示', 'wifi.hide': '隱藏',
-    'wifi.change_pw': '變更密碼', 'wifi.channel': '頻道', 'wifi.band24': '2.4 GHz', 'wifi.band5': '5 GHz',
-    'wifi.auto': '自動', 'wifi.rec40': '40 MHz 頻道，建議', 'wifi.pw_title': '設定網路密碼', 'wifi.pw_new': '新密碼',
-    'wifi.pw_rule': '請使用 8～11 位英文或數字，不支援特殊字元。',
-    'wifi.pw_changed': '密碼已變更，請使用新密碼重新連線：',
-    'wifi.pw_warn': '變更密碼將中斷目前已連線的所有裝置。',
-    'wifi.channel_hint': '變更頻道會短暫重新啟動熱點。',
-
-    'bt.name': '藍牙名稱', 'bt.modem': '藍牙數據機',
-    'bt.modem_hint': '透過藍牙使用手機的行動數據，取代內建 4G。請先在手機上開啟個人熱點並允許透過藍牙分享網路。手機需保持連線。',
-
-    'disp.theme': '外觀', 'disp.theme_light': '淺色', 'disp.theme_dark': '深色', 'disp.theme_auto': '跟隨夜間模式',
-    'disp.night': '夜間模式', 'disp.night_hint': '要求 iPhone 以深色外觀繪製 CarPlay',
-    'disp.night_sched': '自動夜間模式', 'disp.night_off': '關閉', 'disp.night_18': '18:00 – 06:00', 'disp.night_19': '19:00 – 07:00',
-    'disp.res': '畫質', 'disp.q_ultra': '超高解析度', 'disp.q_high': '高解析度', 'disp.q_balanced': '均衡', 'disp.q_low': '低解析度', 'disp.q_ultralow': '超低解析度',
-    'disp.res_hint': '畫質越高越清晰、圖示越小，Wi‑Fi 與解碼負擔越大；越低圖示越大、越流暢。變更後 CarPlay 會短暫重新連線，不會自動變更。',
-    'disp.fps': '畫面更新率', 'disp.fps_standard': '標準', 'disp.fps_smooth': '流暢',
-    'disp.mode': '影像傳輸方式', 'disp.mode_auto': '自動', 'disp.mode_picture': '圖片', 'disp.mode_video': '影片',
-    'disp.mode_hint': '「影片」直接傳輸 iPhone 的 H.264 並在瀏覽器中解碼：Wi‑Fi 頻寬減少 3～5 倍，轉接器無需轉碼。「自動」僅在瀏覽器無法解碼影片時使用「圖片」(MJPEG)。',
-    'video.slow': '目前畫質下瀏覽器的影片解碼跟不上。若畫面卡頓，請在「顯示」中降低畫質或將畫面更新率改為標準。',
-    'video.unsupported': '此瀏覽器不支援影片方式，使用「圖片」方式。',
-    'video.keyframe': '等待關鍵影格…',
-    'disp.fit': '畫面縮放', 'disp.fit_contain': '符合', 'disp.fit_cover': '填滿', 'disp.fit_stretch': '延展',
-    'disp.stats': '效能資訊', 'disp.stats_hint': '在畫面上顯示畫面更新率、頻寬與解碼時間',
-    'disp.session': '目前 CarPlay 解析度',
-
-    'lang.title': '語言', 'lang.auto': '自動', 'lang.hint': '「自動」跟隨 Tesla 瀏覽器的語言。',
-
-    'sys.online': '連線檢測', 'sys.online_hint': '定期檢測透過轉接器的網際網路連線',
-    'sys.driver': '駕駛座位置', 'sys.lhd': '左駕', 'sys.rhd': '右駕',
-    'sys.car_name': 'iPhone 上顯示的車輛名稱', 'sys.car_name_hint': '在 iPhone 上顯示為已連線的車輛（僅 iOS）',
-    'sys.icon': 'iPhone 上顯示的車輛圖示', 'sys.icon_default': '預設', 'sys.icon_custom': '自訂',
-    'sys.tesla_tm': 'Tesla 及 Tesla 標誌是 Tesla, Inc. 在美國及其他國家/地區註冊的商標。',
-    'sys.mic_test': '麥克風測試', 'sys.open_mic_test': '開啟測試頁面',
-
-    'about.update': '軟體更新', 'about.check': '檢查更新', 'about.model': '型號',
-    'about.fw': '韌體', 'about.hw': '硬體', 'about.uuid': 'UUID', 'about.reset': '恢復原廠設定',
-    'about.reset_btn': '重設', 'about.reset_confirm': '確定恢復原廠設定？所有配對與設定都將被清除。',
-    'about.latest': '已是最新版本。', 'about.new_version': '發現新版本，是否立即更新？',
-    'about.update_ok': '更新成功，轉接器正在重新啟動。',
-    'about.update_fail': '更新失敗，請檢查網路連線後重試。',
-    'about.downloading': '正在下載', 'about.installing': '正在安裝', 'about.keep_power': '請在重新啟動完成前保持轉接器供電。',
-    'about.net_error': '網路異常，請確認網路連線。是否重新整理？',
-    'about.ws_lost': '未連線到轉接器，是否重新整理頁面？',
-    'home.update_avail': '有新的更新（{v}）', 'home.update_view': '查看',
-    'about.new_version_v': '可以安裝新版本 {v}（目前 {cur}）。', 'about.notes_none': '沒有更新說明。',
-    'about.update_hint': '下載更新並安裝到轉接器後，轉接器會重新啟動（約 5–6 分鐘）。完成前請保持轉接器供電。',
-    'about.later': '稍後', 'about.update_now': '更新', 'about.new_short': '新版本 {v}',
-    'about.check_fail': '無法取得更新資訊，請檢查網路連線。',
-
-    'dlg.ok': '確定', 'dlg.cancel': '取消', 'dlg.save': '儲存', 'dlg.reload': '重新整理', 'dlg.close': '關閉',
-    'dlg.yes': '是', 'video.nosignal': '沒有來自 iPhone 的畫面',
-    'video.backlist': '未授權裝置', 'video.touch_hint': '點按以操作',
-
-    'stat.fps': 'fps', 'stat.kbps': 'kbit/s', 'stat.decode': '解碼', 'stat.dropped': '丟幀', 'stat.mode': '模式',
-    // 26101701: takeover retry, decoder step-down, event log
-    'home.retry_in': '{s} 秒後重新連線', 'about.events': '最近事件', 'about.events_hint': '連線、螢幕切換、工作階段重啟、解碼警告記錄', 'about.events_show': '檢視', 'about.events_none': '尚無事件記錄。', 'about.events_clear': '清除',
-    'video.loading': '正在載入影片解碼器…（等待連線）', 'video.transient': '無法準備影片解碼器（連線或 GPU 問題）。暫時使用圖片模式，10 分鐘後重試影片。'
-  };
 
   var current = 'en';
 
@@ -465,17 +377,14 @@
     var low = tag.toLowerCase();
     if (low.indexOf('ko') === 0) return 'ko';
     if (low.indexOf('ja') === 0) return 'ja';
-    if (low.indexOf('zh') === 0) {
-      if (/hant|tw|hk|mo/.test(low)) return 'zh-TW';
-      return 'zh-CN';
-    }
+    if (low.indexOf('de') === 0) return 'de';
     if (low.indexOf('en') === 0) return 'en';
     return null;
   }
 
   /** Server lan index (0 zh-CN, 1 zh-TW, 2 en, 3 auto) to tag. */
   function fromServerIndex(i) {
-    return ({ 0: 'zh-CN', 1: 'zh-TW', 2: 'en' })[i] || null;
+    return ({ 2: 'en' })[i] || null;
   }
 
   /** Tag to server lan index. ko/ja have no server equivalent: use auto (3). */
@@ -486,12 +395,13 @@
   function detect(serverIndex) {
     var stored = null;
     try { stored = localStorage.getItem('t2c.lang'); } catch (e) { /* ignore */ }
+    if (!stored) return 'de';
     if (stored === 'auto') stored = null;
     if (stored && T[stored]) return stored;
     var nav = normalize(navigator.language || (navigator.languages && navigator.languages[0]));
     if (nav) return nav;
     var srv = fromServerIndex(serverIndex);
-    return srv || 'en';
+    return srv || 'de';
   }
 
   function t(key, vars) {
@@ -531,7 +441,7 @@
   }
 
   function isAuto() {
-    try { var v = localStorage.getItem('t2c.lang'); return !v || v === 'auto'; } catch (e) { return true; }
+    try { var v = localStorage.getItem('t2c.lang'); return v === 'auto'; } catch (e) { return true; }
   }
 
   global.I18N = {

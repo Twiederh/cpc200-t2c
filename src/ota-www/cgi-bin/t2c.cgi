@@ -96,10 +96,10 @@ flag)
   # ?a=flag&f=NAME&v=VALUE writes /mnt/UDISK/t2c_NAME (empty value deletes it): hostapd_debug,
   # country (two letters), vht_off. Read by the hostapd wrapper at its next launch.
   json_hdr
-  case "$F" in hostapd_debug|country|vht_off|vht80|hostapd_extra|adb|watchdog_off|dnsredir_off|dnsdebug|shell|autoreboot_off|ui_rust|ui_stock|usb) ;; *) printf '{"code":3,"msg":"unknown flag"}'; exit 0 ;; esac
+  case "$F" in hostapd_debug|country|vht_off|vht80|hostapd_extra|watchdog_off|autoreboot_off) ;; *) printf '{"code":3,"msg":"unknown flag"}'; exit 0 ;; esac
   case "$V" in *[!A-Za-z0-9_=\;\[\]-]*) printf '{"code":2,"msg":"bad value"}'; exit 0 ;; esac
   # presence flags: v=0 / v=off clears them too (the daemons test for the file, not its content)
-  case "$F" in hostapd_debug|vht_off|vht80|adb|watchdog_off|dnsredir_off|dnsdebug|shell|autoreboot_off|ui_rust|ui_stock|usb) case "$V" in 0|off|false|no) V='' ;; esac ;; esac
+  case "$F" in hostapd_debug|vht_off|vht80|watchdog_off|autoreboot_off) case "$V" in 0|off|false|no) V='' ;; esac ;; esac
   if [ -z "$V" ]; then rm -f "/mnt/UDISK/t2c_$F"; printf '{"code":0,"flag":"%s","value":""}' "$F"
   elif printf '%s\n' "$V" > "/mnt/UDISK/t2c_$F" 2>/dev/null; then sync; printf '{"code":0,"flag":"%s","value":"%s"}' "$F" "$(je "$V")"
   else printf '{"code":1,"msg":"write failed"}'; fi
@@ -145,47 +145,6 @@ top)
     grep "^T $pid/" /tmp/t2c_top.$$ | sort -k3 -rn | awk '{ printf "      thread %-10s %6s%%  %-7s %s\n", $2, $3, $4, $5 }'
   done
   rm -f /tmp/t2c_top.$$
-  ;;
-usbmode)
-  # ?a=usbmode&v=adb|none : USB device mode through app/t2c_usb.sh (legacy android_usb gadget + OTG role)
-  json_hdr
-  case "$V" in adb|none) ;; *) printf '{"code":2,"msg":"bad mode"}'; exit 0 ;; esac
-  out=$(/mnt/customer/app/t2c_usb.sh "$V" 2>&1); rc=$?
-  printf '{"code":%s,"mode":"%s","out":"%s"}' "$rc" "$V" "$(je "$out")"
-  ;;
-put)
-  # upload a t2cd build to /tmp (bench use: a new build without a flash; gone at reboot). Only this
-  # one name. Never /mnt/UDISK: the 1.8 MB jffs2 holds the BT pairing and the Wi-Fi config, and on
-  # 2026-10-18 a hang + power cut after repeated 480 KB uploads left it unmountable -> reformatted,
-  # pairing and password lost.
-  [ "$F" = t2cd ] || { json_hdr; printf '{"code":3,"msg":"unknown file"}'; exit 0; }
-  [ "$REQUEST_METHOD" = POST ] || { json_hdr; printf '{"code":4,"msg":"POST a body"}'; exit 0; }
-  len=${CONTENT_LENGTH:-0}; case "$len" in ''|*[!0-9]*) len=0 ;; esac
-  [ "$len" -gt 0 ] && [ "$len" -le 2000000 ] || { json_hdr; printf '{"code":5,"msg":"size 1..2000000 bytes"}'; exit 0; }
-  head -c "$len" > /tmp/t2cd.tmp
-  got=$(wc -c < /tmp/t2cd.tmp | tr -d ' ')
-  if [ "$got" != "$len" ] || ! head -c 4 /tmp/t2cd.tmp | grep -q 'ELF'; then rm -f /tmp/t2cd.tmp; json_hdr; printf '{"code":6,"msg":"short body or not an ELF (%s of %s)"}' "$got" "$len"; exit 0; fi
-  mv /tmp/t2cd.tmp /tmp/t2cd && chmod 755 /tmp/t2cd
-  json_hdr; printf '{"code":0,"bytes":%s}' "$got"
-  ;;
-unput)
-  [ "$F" = t2cd ] || { json_hdr; printf '{"code":3,"msg":"unknown file"}'; exit 0; }
-  rm -f /tmp/t2cd; json_hdr; printf '{"code":0}'
-  ;;
-t2cd_restart)
-  for p in $(pidof t2cd 2>/dev/null); do kill "$p" 2>/dev/null; done
-  sleep 1
-  for p in $(pidof t2cd 2>/dev/null); do kill -9 "$p" 2>/dev/null; done
-  n=0; while iptables -t nat -D PREROUTING -i wlan0 -p udp --dport 53 -j REDIRECT --to-ports 5300 >/dev/null 2>&1 && [ $n -lt 8 ]; do n=$((n + 1)); done
-  bin=''; if [ -x /tmp/t2cd ]; then bin=/tmp/t2cd; elif [ -x /mnt/customer/app/t2cd ]; then bin=/mnt/customer/app/t2cd; fi
-  [ -n "$bin" ] && ( "$bin" </dev/null >/dev/null 2>&1 & )
-  sleep 1
-  json_hdr; printf '{"code":0,"bin":"%s","pid":"%s"}' "$bin" "$(pidof t2cd 2>/dev/null)"
-  ;;
-rootfs)
-  # the read-only rootfs partition (3 MB squashfs): libc.so and friends for cross-linking against the device
-  printf 'Content-Type: application/octet-stream\r\nContent-Disposition: attachment; filename="rootfs.squashfs"\r\nCache-Control: no-store\r\n\r\n'
-  cat /dev/mtdblock4 2>/dev/null
   ;;
 reboot)
   json_hdr; printf '{"code":0}'
@@ -239,7 +198,6 @@ cat)
     wlan_ls)         cmd='ls -la /proc/net/rtl8821cs/wlan0' ;;
     wlan_*)          n=${F#wlan_}; case "$n" in ''|*[!a-z0-9_]*) cmd='echo bad name' ;; *) f=/proc/net/rtl8821cs/wlan0/$n ;; esac ;;
     dns)             cmd='for n in carplay.internal setting.internal tespush.com tesla.com; do echo "## $n"; nslookup "$n" 127.0.0.1 2>&1 | tail -n +3; done' ;;
-    private)         cmd="tr -c '[:print:]\n' '\n' < /dev/mtdblock6 | grep -v '^$' | head -300" ;;
     *) printf 'HTTP/1.0 404 Not Found\r\nContent-Type: text/plain\r\n\r\nunknown file\n'; exit 0 ;;
   esac
   text_hdr
