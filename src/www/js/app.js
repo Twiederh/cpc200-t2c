@@ -43,6 +43,8 @@
     set: function (k, v) { try { sessionStorage.setItem('t2c.' + k, v); } catch (e) { /* ignore */ } }
   };
 
+  // 26123002 kept "needs Video" (Android Auto) apart from the setting
+  if (store.get('aaVideo', false)) { store.set('transport', 'video'); store.set('aaVideo', false); }
   var prefs = {
     theme: store.get('theme', 'auto'),
     quality: loadQuality(),
@@ -301,7 +303,7 @@
   var videoHeld = 0;    // transient decoder trouble: Picture for this session, Video retried later
   function wantVideo() {
     if (!VideoPresenter.canH264() || (presenter && presenter.broken) || videoHeld) return false;
-    if (prefs.transport === 'video' || store.get('aaVideo', false)) return true;
+    if (prefs.transport === 'video') return true;
     if (prefs.transport === 'picture') return false;
     var until = store.get('h264slow', 0);   // expiry; older builds stored the verdict time, long past
     return !(until && Date.now() < until);
@@ -335,26 +337,25 @@
   }
 
   /* Picture mode with Android Auto: the adapter's transcoder gives up on the phone's stream (SetCrop
-   * fails) and no JPEG ever comes. A CarPlay session delivers its first picture within a second or
-   * two. So: nothing after a fresh connection = Android Auto, which needs Video. */
+   * fails) and no JPEG ever comes. It stays blocked after that (create_venc fails), so CarPlay is black
+   * too until the adapter restarts. A healthy session delivers its first picture within a second or two.
+   * So: nothing after a fresh connection = change to Video for good, even if Picture was chosen; going
+   * back by itself would reboot the adapter and block it again with the next Android Auto phone. */
   var NO_PICTURE_AFTER = 10000, noPictureTimer = 0;
   function watchPicture() {
     clearTimeout(noPictureTimer);
     noPictureTimer = setTimeout(function () {
-      if (state.link <= 1 || state.vid || document.hidden || presenter.frameW || presenter.surface === 'img') return;
-      logEvent('no-picture', 'android auto?');
+      if (state.link <= 1 || state.vid || document.hidden || presenter.hasPicture()) return;
+      logEvent('no-picture', presenter.surface);
       if (!VideoPresenter.canH264() || presenter.broken) { toast(t('video.nopicture'), 12000); return; }
-      store.set('aaVideo', true);
+      setTransport('video');
+      toast(t('video.autovideo'), 12000);
       applyTransport(false, true);
     }, NO_PICTURE_AFTER);
   }
 
-  /** The picture that arrived tells the kind of phone; CarPlay goes back to the chosen transport. */
-  function androidAutoSeen(yes) {
-    if (yes) { if (state.vid) store.set('aaVideo', true); return; }
-    if (!store.get('aaVideo', false)) return;
-    store.set('aaVideo', false);
-    applyTransport(false);
+  function setTransport(v) {
+    prefs.transport = v; store.set('transport', v); segSet('seg-mode', v);
   }
 
   /* The browser cannot decode this many pixels per second (Ultra x Smooth on an Intel-era car, for
@@ -406,7 +407,7 @@
     logEvent('h264-fallback', reason);
     store.set('h264slow', Date.now() + H264_ERROR_TTL);
     toast(t('video.unsupported'), 5000);
-    if (prefs.transport === 'video') { prefs.transport = 'auto'; store.set('transport', 'auto'); segSet('seg-mode', 'auto'); }
+    if (prefs.transport === 'video') setTransport('auto');
     applyTransport(true);
   }
 
@@ -617,7 +618,6 @@
   function verifySession(w, h) {
     var ss = state.sessWanted, aa = isAndroidAuto(w, h);
     presenter.setForceFill(aa);
-    if (ss) androidAutoSeen(aa);
     if (aa) { state.sessMismatch = 0; if (link.open) rememberAndroidAuto(); return; }
     if (ss && state.sessHeld) {
       // Another phone took over (CarPlay): its picture tells whether the size still holds.
@@ -1294,6 +1294,13 @@
     $('btn-use-here').onclick = function () { if (state.elsewhere) takeover(); else location.reload(); };
     $('btn-events').onclick = eventsDialog;
     $('btn-open-carplay').onclick = function () { if (requireLink()) { state.link = Math.min(state.link, 1); link.cmd(CMD.VIDEO); } };
+    // The Tesla ignores requestFullscreen(). Its own fullscreen comes only through YouTube and only in Park.
+    $('btn-full').hidden = !/Tesla|X11; (GNU\/)?Linux/.test(navigator.userAgent);
+    $('btn-full').onclick = function () {
+      logEvent('fullscreen', window.innerWidth + 'x' + window.innerHeight);
+      toast(t('home.fullscreen_hint'), 6000);
+      setTimeout(function () { location.href = 'https://www.youtube.com/redirect?q=' + encodeURIComponent(location.origin + '/'); }, 2500);
+    };
     $('btn-qr').onclick = function () {
       var card = $('qr-card');
       if (!card.classList.contains('hidden')) { card.classList.add('hidden'); $('btn-qr').textContent = t('home.show_qr'); return; }

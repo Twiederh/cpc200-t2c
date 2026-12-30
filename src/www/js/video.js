@@ -443,6 +443,11 @@
     this.stats = this.resetStats();
   };
 
+  /** Has the current stream delivered a picture? Safari cannot fetch() the JPEG stream and shows it in the <img>. */
+  VideoPresenter.prototype.hasPicture = function () {
+    return this.frameW > 0 || (this.surface === 'img' && !!this.img && this.img.naturalWidth > 0);
+  };
+
   /** Map a client point to CarPlay per-mille coordinates honouring object-fit. */
   VideoPresenter.prototype.toPerMille = function (clientX, clientY) {
     var el = this.surface === 'img' ? this.img : this.surface === 'worker' ? this.canvasWorker : this.canvas;

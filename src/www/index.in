@@ -90,6 +90,7 @@
         <div class="hero-actions">
           <button class="btn btn-primary" id="btn-use-here" data-i18n="home.use_here" hidden></button>
           <button class="btn btn-secondary" id="btn-qr" data-i18n="home.show_qr"></button>
+          <button class="btn btn-secondary" id="btn-full" data-i18n="home.fullscreen" hidden></button>
         </div>
 
         <div class="qr-card hidden" id="qr-card">

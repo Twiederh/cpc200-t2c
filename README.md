@@ -39,13 +39,13 @@ git clone https://github.com/Twiederh/cpc200-t2c.git
 cd cpc200-t2c
 ./build-n58.sh
 ```
-Am Ende steht `Image ready: build/T2C-1508-N58-26123002.img`. Meldet das Skript `STOP`, hat
+Am Ende steht `Image ready: build/T2C-1508-N58-26123003.img`. Meldet das Skript `STOP`, hat
 Carlinkit sein Update geändert. Dann wird nichts gebaut.
 
 ### 3. Aufspielen
 T2C an eine **zuverlässige Stromquelle** anschließen, Rechner wieder mit seinem WLAN verbinden:
 ```
-curl -F 'file=@build/T2C-1508-N58-26123002.img;filename=update.img' \
+curl -F 'file=@build/T2C-1508-N58-26123003.img;filename=update.img' \
      'http://192.168.3.1/cgi-bin/index.cgi?id=upload'
 ```
 Richtig ist die Antwort `{"code": 0, "msg": "upload successful"}`. Danach **fünf Minuten nicht
@@ -65,9 +65,14 @@ Getestet mit einem Pixel 7a im Tesla und in einem Browser am Computer.
 
 - Telefon per Bluetooth mit `AutoKit_…` koppeln, danach dieselbe Seite öffnen wie für CarPlay.
 - Android Auto braucht die Übertragung **Video**. Mit „Einzelbilder“ bleibt das Bild schwarz, weil der
-  Umwandler im T2C damit nicht zurechtkommt. Die Seite stellt nach etwa 10 Sekunden selbst um.
+  Umwandler im T2C damit nicht zurechtkommt. Die Seite stellt nach etwa 10 Sekunden
+  selbst um und bleibt dann bei „Video“, auch für CarPlay.
 - **Beim Wechsel zwischen „Video“ und „Einzelbilder“ startet der T2C neu.** Das macht die Software von
   Carlinkit absichtlich. Das WLAN ist dann etwa eine halbe Minute weg.
+
+## Ohne Adressleiste (ungetestet)
+Im Tesla zeigt die Startseite den Knopf „Vollbild (nur in P)“. Er geht über YouTube, braucht Internet
+und wirkt nach Berichten anderer nur in Parkstellung. **Im Auto ist er noch nicht ausprobiert.**
 
 ## Wenn etwas schiefgeht
 **Alle vier Lichter blinken gleichzeitig:** Das Update wurde unterbrochen, das Rettungssystem läuft.
@@ -120,7 +125,7 @@ downloads the official update from Carlinkit and applies the changes on your com
    If the script says `STOP`, Carlinkit has changed its update and nothing is built.
 3. **Flash.** Use a reliable power supply, join the T2C's Wi-Fi again:
    ```
-   curl -F 'file=@build/T2C-1508-N58-26123002.img;filename=update.img' \
+   curl -F 'file=@build/T2C-1508-N58-26123003.img;filename=update.img' \
         'http://192.168.3.1/cgi-bin/index.cgi?id=upload'
    ```
    Expected: `{"code": 0, "msg": "upload successful"}`. **Do not unplug it for five minutes.**
@@ -136,9 +141,14 @@ Tested with a Pixel 7a in a Tesla and in a browser on a computer.
 
 - Pair the phone with `AutoKit_…` over Bluetooth, then open the same page as for CarPlay.
 - Android Auto needs the **Video** transport. With "Picture" the screen stays black, because the
-  transcoder in the T2C cannot handle it. The page changes over by itself after about 10 seconds.
+  transcoder in the T2C cannot handle it. The page changes over by itself after about 10 seconds
+  and then stays with Video, for CarPlay too.
 - **The T2C restarts when you change between "Video" and "Picture".** Carlinkit's software does that on
   purpose. The Wi-Fi is gone for about half a minute.
+
+## Without the address bar (untested)
+In a Tesla the start page shows a "Fullscreen (Park only)" button. It goes through YouTube, needs internet
+and, as others report, works only in Park. **It has not been tried in a car yet.**
 
 ## If something goes wrong
 - **All four lights blink together:** the update was interrupted and the recovery system is running.

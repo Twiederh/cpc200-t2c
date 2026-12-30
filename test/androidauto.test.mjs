@@ -11,12 +11,12 @@ async function run(name,{link:l=0,pixel=1,mem={},boot='b1',steps=[]},want){
   const state={pixel,link:-1,sessWanted:null,sessSig:'',sessRestartAt:0,sessNew:false,sessMismatch:0,sessHeld:false};
   const link={open:true,setKey:(k,v)=>sent.push('P'+v),setSessionOverride:(w,h)=>sent.push('O'+w+'x'+h)};
   const mk=m=>({get:(k,d)=>k in m?m[k]:d,set:(k,v)=>{m[k]=v}});
-  const androidAutoSeen=()=>{},presenter={stretch:null,setForceFill(v){this.stretch=v}};
+  const presenter={stretch:null,setForceFill(v){this.stretch=v}};
   const b={id:boot};
   const fetch=async()=>{if(b.id===null)throw new Error('x');return{ok:b.id!==404,text:async()=>b.id+'\n'}};
   const wanted={w:1072,h:720,mmw:214,mmh:144};
-  const api=new Function('setTimeout','Date','state','link','store','session','presenter','fetch','computeSession','KEY','$','logEvent','reload','androidAutoSeen','console',
-    code+';return{applySession,verifySession,restartSession}')(setTimeout,D,state,link,mk(mem),mk({}),presenter,fetch,()=>wanted,{PIXEL:2},()=>({}),()=>{},()=>sent.push('RELOAD'),androidAutoSeen,{warn(){}});
+  const api=new Function('setTimeout','Date','state','link','store','session','presenter','fetch','computeSession','KEY','$','logEvent','reload','console',
+    code+';return{applySession,verifySession,restartSession}')(setTimeout,D,state,link,mk(mem),mk({}),presenter,fetch,()=>wanted,{PIXEL:2},()=>({}),()=>{},()=>sent.push('RELOAD'),{warn(){}});
   const flush=async()=>{for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r))};
   const run1=async ms=>{for(const e=now+ms;now<e;){now+=500;for(const x of q.filter(x=>x.t<=now)){q=q.filter(y=>y!==x);x.f()}}await flush()};
   for(const s of steps){await s({linkAtInit:l,api,state,wanted,presenter,b,wait:run1,newSession(){state.link=2;state.sessNew=true}});await flush()}

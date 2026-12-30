@@ -10,7 +10,7 @@
 #   macOS: brew install squashfs    Debian/Ubuntu: apt install python3 curl rsync squashfs-tools xxd
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=26123002
+VERSION=26123003
 BASE_VERSION=26110612
 BASE_URL=https://cpbox.oss-cn-shenzhen.aliyuncs.com/1508/update.img
 BASE_SHA=ff1b565ad8c6de74c5e52b3fd34d64b40cca6773153b815981eaab639cb9ffe5
