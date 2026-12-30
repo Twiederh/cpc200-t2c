@@ -257,6 +257,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_bytes(b'\0' * 2000 + pcm, 'application/octet-stream')
         if path == '/online/status.html':
             return self.send_bytes(b'<html><body>online</body></html>')
+        if path == '/js/boot.txt' and ARGS.boot_id:
+            return self.send_bytes(ARGS.boot_id.encode() + b'\n', 'text/plain')
         if path == '/':
             path = '/index.html'
         if path == '/index.html':
@@ -401,6 +403,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif cmd == 9:
                 c.send(msg(300, b'WIFI:T:WPA;S:TesPush_T2C_7F3A;P:88888888;;'))
             elif cmd == 8:
+                if ARGS.key_restart and STATE['link'] > 1:   # Android Auto: the phone restarts its video
+                    set_link(1)
+                    set_link(2)
                 if not ARGS.no_keyframes:
                     STATE['keyreq'] = True
             elif cmd == 7:
@@ -447,6 +452,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             w, h = struct.unpack('<HH', data[4:8])
             STATE['override'] = None if w == 0 else {'w': w, 'h': h, 'mmw': data[8], 'mmh': data[9]}
             log('session override', STATE['override'])
+            if ARGS.override_restart and STATE['link'] >= 1:
+                # lylinkui 26110612 (1508) restarts the session on every override message.
+                def restart_ovr():
+                    log('session restart (override message)')
+                    set_link(0)
+                    time.sleep(ARGS.override_restart)
+                    set_link(2)
+                threading.Thread(target=restart_ovr, daemon=True).start()
             return
         if typ in (4, 5, 6, 9):
             s = data[4:4 + length].decode(errors='replace')
@@ -479,16 +492,22 @@ def main():
     p.add_argument('--fps', type=float, default=30)
     p.add_argument('--wasm-fail', type=int, default=0, help='answer the first N requests for h264dec.wasm.txt with 503 (Wi-Fi away while the decoder loads)')
     p.add_argument('--link-after', type=float, default=-1, help='seconds after hello to simulate a phone link (-1 never)')
+    p.add_argument('--override-restart', type=float, default=0, help='like the 1508 firmware: a type-11 message ends the session for N seconds')
+    p.add_argument('--link', type=int, default=0, help='link state at start (2 = a session is already running)')
+    p.add_argument('--boot-id', default='', help='content of /js/boot.txt (empty: 404, like older images)')
     p.add_argument('--mode', choices=['picture', 'video'], default='picture')
     p.add_argument('--lan', type=int, default=3)
     p.add_argument('--no-cell', action='store_true')
     p.add_argument('--verbose', action='store_true')
+    p.add_argument('--key-restart', action='store_true', help='answer a key frame request with link 1, then 2, like Android Auto')
     p.add_argument('--no-keyframes', action='store_true', help='ignore key frame requests (cmd 8), like a slow iPhone')
     p.add_argument('--burst', type=int, default=0, help='every 5 s send N access units at once (decoder falls behind)')
     ARGS = p.parse_args()
     ARGS.www = os.path.abspath(ARGS.www)
     STATE['cfg']['vid'] = ARGS.mode == 'video'
     STATE['cfg']['lan'] = ARGS.lan
+    STATE['link'] = ARGS.link
+    STATE['cfg']['pixel'] = 1 if ARGS.link else STATE['cfg']['pixel']
     threading.Thread(target=status_loop, daemon=True).start()
     threading.Thread(target=h264_loop, daemon=True).start()
     srv = Server(('127.0.0.1', ARGS.port), Handler)

@@ -17,6 +17,7 @@ stattdessen das offizielle Update direkt bei Carlinkit und baut die Änderungen 
 - Deutsche Oberfläche (auch Englisch, Koreanisch, Japanisch)
 - Internet über die SIM im T2C bleibt nutzbar
 - Die CarPlay-Seite ruft das iPhone nach dem Öffnen selbst an
+- Android Auto ohne Verzerrung und ohne Neuverbinden bei jedem Laden der Seite ([Hinweise](#android-auto))
 - WLAN-QR-Code für das iPhone
 - Zusätzliche lokale Adresse `http://192.168.3.1:8080/` für Computer und iPhone
 - Der Wächterdienst pausiert, solange ein Update geschrieben wird
@@ -38,13 +39,13 @@ git clone https://github.com/Twiederh/cpc200-t2c.git
 cd cpc200-t2c
 ./build-n58.sh
 ```
-Am Ende steht `Image ready: build/T2C-1508-N58-26122704.img`. Meldet das Skript `STOP`, hat
+Am Ende steht `Image ready: build/T2C-1508-N58-26123002.img`. Meldet das Skript `STOP`, hat
 Carlinkit sein Update geändert. Dann wird nichts gebaut.
 
 ### 3. Aufspielen
 T2C an eine **zuverlässige Stromquelle** anschließen, Rechner wieder mit seinem WLAN verbinden:
 ```
-curl -F 'file=@build/T2C-1508-N58-26122704.img;filename=update.img' \
+curl -F 'file=@build/T2C-1508-N58-26123002.img;filename=update.img' \
      'http://192.168.3.1/cgi-bin/index.cgi?id=upload'
 ```
 Richtig ist die Antwort `{"code": 0, "msg": "upload successful"}`. Danach **fünf Minuten nicht
@@ -58,6 +59,15 @@ ausstecken**. Der T2C schreibt und startet von selbst neu.
    **ausschalten** und den T2C neu starten. Nach einem Zurücksetzen kann der Schalter „Aus“ zeigen, obwohl die Funktion an ist.
 
 `101.200.208.6` ist nur im WLAN des T2C richtig. Im Internet gehört die Adresse einem fremden Server.
+
+## Android Auto
+Getestet mit einem Pixel 7a und einem Browser am Computer, **im Tesla noch nicht**.
+
+- Telefon per Bluetooth mit `AutoKit_…` koppeln, danach dieselbe Seite öffnen wie für CarPlay.
+- Android Auto braucht die Übertragung **Video**. Mit „Einzelbilder“ bleibt das Bild schwarz, weil der
+  Umwandler im T2C damit nicht zurechtkommt. Die Seite stellt nach etwa 10 Sekunden selbst um.
+- **Beim Wechsel zwischen „Video“ und „Einzelbilder“ startet der T2C neu.** Das macht die Software von
+  Carlinkit absichtlich. Das WLAN ist dann etwa eine halbe Minute weg.
 
 ## Wenn etwas schiefgeht
 **Alle vier Lichter blinken gleichzeitig:** Das Update wurde unterbrochen, das Rettungssystem läuft.
@@ -88,6 +98,7 @@ downloads the official update from Carlinkit and applies the changes on your com
 - German UI (also English, Korean, Japanese)
 - Internet through the SIM in the T2C keeps working
 - The CarPlay page calls the paired iPhone by itself after it is opened
+- Android Auto without distortion and without a reconnect on every page load ([notes](#android-auto-notes))
 - Wi-Fi QR code for the iPhone
 - Extra local address `http://192.168.3.1:8080/` for computers and the iPhone
 - The watchdog pauses while an update is being written
@@ -109,7 +120,7 @@ downloads the official update from Carlinkit and applies the changes on your com
    If the script says `STOP`, Carlinkit has changed its update and nothing is built.
 3. **Flash.** Use a reliable power supply, join the T2C's Wi-Fi again:
    ```
-   curl -F 'file=@build/T2C-1508-N58-26122704.img;filename=update.img' \
+   curl -F 'file=@build/T2C-1508-N58-26123002.img;filename=update.img' \
         'http://192.168.3.1/cgi-bin/index.cgi?id=upload'
    ```
    Expected: `{"code": 0, "msg": "upload successful"}`. **Do not unplug it for five minutes.**
@@ -119,6 +130,15 @@ downloads the official update from Carlinkit and applies the changes on your com
    then **off** again and restart the T2C: after a reset it can show "off" although it is on.
 
 `101.200.208.6` is only right inside the T2C's Wi-Fi. On the internet it is someone else's server.
+
+## Android Auto notes
+Tested with a Pixel 7a and a browser on a computer, **not yet in a Tesla**.
+
+- Pair the phone with `AutoKit_…` over Bluetooth, then open the same page as for CarPlay.
+- Android Auto needs the **Video** transport. With "Picture" the screen stays black, because the
+  transcoder in the T2C cannot handle it. The page changes over by itself after about 10 seconds.
+- **The T2C restarts when you change between "Video" and "Picture".** Carlinkit's software does that on
+  purpose. The Wi-Fi is gone for about half a minute.
 
 ## If something goes wrong
 - **All four lights blink together:** the update was interrupted and the recovery system is running.

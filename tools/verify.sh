@@ -37,5 +37,6 @@ head -c 4 "$TMP/fs/ota/www/cgi-bin/index.cgi" | grep -q 'ELF' || { echo "FAIL: o
 grep -q 't2c.cgi' "$TMP/fs/ota/www/index.html" || { echo "FAIL: new phone page not in image" >&2; exit 1; }
 [ -f "$TMP/fs/ota/www/js/aliyun-oss-sdk.min.js" ] && { echo "FAIL: stock OSS SDK still in ota/www" >&2; exit 1; }
 echo "   ota/www index.cgi sha256: $(shasum -a 256 "$TMP/fs/ota/www/cgi-bin/index.cgi" | cut -c1-16)"
+grep -q 'www/js/boot.txt' "$TMP/fs/app/lyLink.sh" || { echo "FAIL: lyLink.sh writes no boot id" >&2; exit 1; }
 echo "   customer sha256: $(shasum -a 256 "$TMP/swu/customer" | cut -c1-16)"
 echo "VERIFY OK: $IMG ($(stat -c %s "$IMG" 2>/dev/null || stat -f %z "$IMG") bytes)"

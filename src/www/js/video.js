@@ -91,8 +91,19 @@
     return r;
   };
 
+  /** The fit in use: pictures with non-square pixels (Android Auto) always fill the stage, which has
+   *  the shape the session was requested with. */
+  VideoPresenter.prototype.activeFit = function () { return this.forceFill ? 'stretch' : this.fit; };
+
+  VideoPresenter.prototype.setForceFill = function (on) {
+    if (!!on === !!this.forceFill) return;
+    this.forceFill = !!on;
+    this.setFit(this.fit);
+  };
+
   VideoPresenter.prototype.setFit = function (fit) {
     this.fit = fit;
+    fit = this.activeFit();
     var css = fit === 'cover' ? 'cover' : fit === 'stretch' ? 'fill' : 'contain';
     [this.canvas, this.canvasWorker, this.img].forEach(function (el) { if (el) el.style.objectFit = css; });
   };
@@ -440,8 +451,8 @@
     var fw = this.frameW || (el.naturalWidth || el.width) || r.width;
     var fh = this.frameH || (el.naturalHeight || el.height) || r.height;
     var dx = r.left, dy = r.top, dw = r.width, dh = r.height;
-    if (this.fit !== 'stretch' && fw > 0 && fh > 0) {
-      var s = this.fit === 'cover' ? Math.max(r.width / fw, r.height / fh) : Math.min(r.width / fw, r.height / fh);
+    if (this.activeFit() !== 'stretch' && fw > 0 && fh > 0) {
+      var s = this.activeFit() === 'cover' ? Math.max(r.width / fw, r.height / fh) : Math.min(r.width / fw, r.height / fh);
       dw = fw * s; dh = fh * s;
       dx = r.left + (r.width - dw) / 2; dy = r.top + (r.height - dh) / 2;
     }

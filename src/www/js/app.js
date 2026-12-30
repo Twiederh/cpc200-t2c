@@ -95,7 +95,7 @@
     updating: false, updateUrl: null, updateAvail: null, updateLogged: false,
     hasCell: true,
     sessWanted: null,      // session size this page asked for
-    sessSig: '', sessRestartAt: 0, sessNew: false, sessMismatch: 0
+    sessSig: '', sessRestartAt: 0, sessNew: false, sessMismatch: 0, sessHeld: false
   };
 
   var link = new LinkClient();
@@ -211,12 +211,12 @@
 
   // The iPhone sends an IDR only when asked; at most one request a second, but a request
   // that arrives inside that second is sent when it is over, never dropped.
-  var keyTimer = 0, keyPending = false;
+  var keyTimer = 0, keyPending = false, keySentAt = 0;
   function requestKeyframe() {
     if (keyTimer) { keyPending = true; return; }
     keyPending = false;
     keyTimer = setTimeout(function () { keyTimer = 0; if (keyPending) requestKeyframe(); }, 1000);
-    if (state.link > 1) link.cmd(CMD.KEYFRAME);
+    if (state.link > 1) { keySentAt = Date.now(); link.cmd(CMD.KEYFRAME); }
   }
 
   function segSet(id, value) {
@@ -301,17 +301,30 @@
   var videoHeld = 0;    // transient decoder trouble: Picture for this session, Video retried later
   function wantVideo() {
     if (!VideoPresenter.canH264() || (presenter && presenter.broken) || videoHeld) return false;
-    if (prefs.transport === 'video') return true;
+    if (prefs.transport === 'video' || store.get('aaVideo', false)) return true;
     if (prefs.transport === 'picture') return false;
     var until = store.get('h264slow', 0);   // expiry; older builds stored the verdict time, long past
     return !(until && Date.now() < until);
   }
 
+  /* The vendor UI saves a changed transport and then reboots the adapter on purpose (lylinkui 0x18798
+   * -> sync, reboot; the picture transcoder is only set up at start). Two browsers that want different
+   * transports therefore rebooted it in turns, for ever (2026-12-30). So the page changes it on its own
+   * at most every MODE_GAP and otherwise lives with what is set, if this browser can show it. */
+  var MODE_GAP = 180000;
   /** Put the adapter in the transport mode we can render; restart the session when needed. */
-  function applyTransport(userAction) {
+  function applyTransport(userAction, needed) {
     var want = wantVideo();
     if (!link.open) { state.vid = want; return; }
     if (state.vid !== want) {
+      var since = Date.now() - store.get('modeAt', 0);
+      if (!userAction && !needed && since >= 0 && since < MODE_GAP &&
+          (!state.vid || (VideoPresenter.canH264() && !(presenter && presenter.broken)))) {
+        logEvent('transport-kept', state.vid ? 'video' : 'picture');
+        return;
+      }
+      store.set('modeAt', Date.now());
+      logEvent('transport', want ? 'video' : 'picture');
       link.setKey(KEY.MODE, want ? 1 : 0);
       state.vid = want;
       // The adapter picks the pipeline when the iPhone's video starts: an active session has to be
@@ -319,6 +332,29 @@
       var leavingAuto = state.pixel === 3 && !store.get('sessAuto', false);
       if ((state.link >= 1 || userAction) && !leavingAuto) restartSession();
     }
+  }
+
+  /* Picture mode with Android Auto: the adapter's transcoder gives up on the phone's stream (SetCrop
+   * fails) and no JPEG ever comes. A CarPlay session delivers its first picture within a second or
+   * two. So: nothing after a fresh connection = Android Auto, which needs Video. */
+  var NO_PICTURE_AFTER = 10000, noPictureTimer = 0;
+  function watchPicture() {
+    clearTimeout(noPictureTimer);
+    noPictureTimer = setTimeout(function () {
+      if (state.link <= 1 || state.vid || document.hidden || presenter.frameW || presenter.surface === 'img') return;
+      logEvent('no-picture', 'android auto?');
+      if (!VideoPresenter.canH264() || presenter.broken) { toast(t('video.nopicture'), 12000); return; }
+      store.set('aaVideo', true);
+      applyTransport(false, true);
+    }, NO_PICTURE_AFTER);
+  }
+
+  /** The picture that arrived tells the kind of phone; CarPlay goes back to the chosen transport. */
+  function androidAutoSeen(yes) {
+    if (yes) { if (state.vid) store.set('aaVideo', true); return; }
+    if (!store.get('aaVideo', false)) return;
+    store.set('aaVideo', false);
+    applyTransport(false);
   }
 
   /* The browser cannot decode this many pixels per second (Ultra x Smooth on an Intel-era car, for
@@ -380,7 +416,18 @@
     showStage(false);
   }
 
+  /* Android Auto answers a key frame request by stopping and starting its video: link 2 -> 1 -> 2 within
+   * milliseconds. Taken at face value that cleared the decoder and asked for the next key frame, once a
+   * second for up to 15 s. The new video starts with a key frame, so the decoder just goes on. */
+  var KEY_BOUNCE = 1500, bounceTimer = 0;
   function switchVideo(newLink) {
+    if (bounceTimer) {
+      clearTimeout(bounceTimer); bounceTimer = 0;
+      if (newLink > 1) return;
+    } else if (newLink === 1 && state.link > 1 && state.vid && store.get('aa', null) && Date.now() - keySentAt < KEY_BOUNCE) {
+      bounceTimer = setTimeout(function () { bounceTimer = 0; switchVideo(1); }, KEY_BOUNCE);
+      return;
+    }
     if (newLink === state.link) return;
     logEvent('link', state.link + ' -> ' + newLink + (state.phone ? ' phone' : ''));
     var prev = state.link;
@@ -389,6 +436,7 @@
     // inside CarPlay: the adapter stops the video and expects this page to show its menu.
     state.carUi = newLink === 1 && prev > 1;
     if (newLink > 1 && prev <= 1) state.sessNew = true;
+    if (newLink > 1 && prev < 1) watchPicture(); else if (newLink < 1) clearTimeout(noPictureTimer);
     try {
       if (newLink > 1) {
         link.cmd(CMD.VIDEO);
@@ -495,8 +543,50 @@
     setPixel(state.pixel === 0 ? 1 : 0);
   }
 
+  /* Android Auto sends one of a few fixed picture sizes and squeezes the session's shape into it
+   * (non-square pixels), so its picture never has the requested size and is drawn stretched. The
+   * adapter's transcoder rounds 1080 to 1072. */
+  var AA_SIZES = ['800x480', '1280x720', '1920x1080', '1920x1072', '1920x1088', '720x1280', '1080x1920', '1072x1920'];
+  function isAndroidAuto(w, h) {
+    var ss = state.sessWanted;
+    return !!ss && !(w === ss.w && h === ss.h) && AA_SIZES.indexOf(w + 'x' + h) >= 0;
+  }
+
+  /** js/boot.txt is written once per adapter boot (lyLink.sh); '' when it cannot be read. */
+  function bootId() {
+    return fetch('/js/boot.txt', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (s) { s = s.trim(); return /^[0-9A-Za-z-]{1,64}$/.test(s) ? s : ''; })
+      .catch(function () { return ''; });
+  }
+
+  function sendOverride() {
+    var ss = state.sessWanted;
+    state.sessHeld = false;
+    if (link.open) link.setSessionOverride(ss.w, ss.h, ss.mmw, ss.mmh);
+  }
+
+  /** The adapter's firmware restarts the session on every override message, even an identical one.
+   *  CarPlay is back in ~3 s, Android Auto needs 15-20 s. So when the running session is known to be
+   *  Android Auto, started with this very override since the adapter booted, keep quiet. */
+  function holdOverride(sig, linkNow) {
+    var aa = store.get('aa', null);
+    if (linkNow < 1 || state.pixel === 3 || store.get('sessAuto', false) || !aa || !aa.boot || aa.sig !== sig) return false;
+    state.sessHeld = true;
+    bootId().then(function (id) {
+      if (state.sessHeld && id !== aa.boot) { logEvent('android-auto', 'adapter rebooted, sending the size'); sendOverride(); }
+    });
+    return true;
+  }
+
+  function rememberAndroidAuto() {
+    var sig = state.sessSig;
+    logEvent('android-auto', sig);
+    bootId().then(function (id) { if (id) store.set('aa', { sig: sig, boot: id }); });
+  }
+
   /** Push the session override to the adapter and make sure it takes effect. */
-  function applySession(userAction) {
+  function applySession(userAction, initLink) {
     var ss = computeSession();
     var sig = sessionSignature(ss);
     state.sessWanted = ss;
@@ -504,7 +594,8 @@
     if (!link.open) return;
     var changed = sig !== state.sessSig;
     state.sessSig = sig;
-    link.setSessionOverride(ss.w, ss.h, ss.mmw, ss.mmh);
+    if (!userAction && holdOverride(sig, initLink === undefined ? state.link : initLink)) return;
+    sendOverride();
     if (store.get('sessAuto', false)) {
       // Auto flow: every hello restarts the session (and the iPhone's Bluetooth PAN with it);
       // a changed override needs a reload to get one.
@@ -524,7 +615,14 @@
 
   /** Called with the size of the picture that actually arrives. */
   function verifySession(w, h) {
-    var ss = state.sessWanted;
+    var ss = state.sessWanted, aa = isAndroidAuto(w, h);
+    presenter.setForceFill(aa);
+    if (ss) androidAutoSeen(aa);
+    if (aa) { state.sessMismatch = 0; if (link.open) rememberAndroidAuto(); return; }
+    if (ss && state.sessHeld) {
+      // Another phone took over (CarPlay): its picture tells whether the size still holds.
+      if (w === ss.w && h === ss.h) state.sessHeld = false; else sendOverride();
+    }
     if (!ss || !link.open || store.get('sessAuto', false)) return;
     if (w === ss.w && h === ss.h) { state.sessMismatch = 0; return; }
     // Frames of the previous session can still arrive right after a restart request.
@@ -1002,7 +1100,7 @@
     state.vid = !!j.vid;
     applyTransport(false);
 
-    applySession(false);
+    applySession(false, j.link);          // state.link follows in switchVideo()
     switchVideo(j.link);
     setLinking(!!j.phone && j.link < 1);
     if (j.link === 1) link.cmd(CMD.VIDEO);
@@ -1034,6 +1132,7 @@
     if (state.updating) { updateFailed(); return; }
     clearTimeout(stableTimer); stableTimer = 0;
     state.elsewhere = true;
+    store.set('aa', null);          // the other page has its own size
     switchVideo(-1);
     stopVideo(); showPage('home');
     scheduleTakeover();

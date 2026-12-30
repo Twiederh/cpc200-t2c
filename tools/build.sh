@@ -186,6 +186,17 @@ sh -n src/app/t2c_usb.sh
 cp src/app/t2c_usb.sh "$WORK/customer/app/t2c_usb.sh"
 chmod 755 "$WORK/customer/app/t2c_usb.sh"
 
+echo "== app/lyLink.sh: www/js/boot.txt, an id of this boot (the page leaves a running Android Auto session alone)"
+# www is copied to /tmp at boot and served from there. Without the file the page behaves as before.
+python3 - "$WORK/customer/app/lyLink.sh" <<'EOF'
+import sys
+p = sys.argv[1]; s = open(p).read()
+old = "cp -Hr $WORKDIR/www /mnt/customer/eyesee-mpp /tmp/lylink/\n"
+assert s.count(old) == 1, "lyLink.sh www line not found"
+open(p, "w").write(s.replace(old, old + "cat /proc/sys/kernel/random/boot_id > /tmp/lylink/www/js/boot.txt 2>/dev/null\n"))
+EOF
+sh -n "$WORK/customer/app/lyLink.sh"
+
 echo "== app/Auto.png: default icon of the car's own CarPlay app (Carlinkit)"
 # lylinkui copies this to /tmp/lylink/home.png when no icon is chosen (icon ids map to app/www/icon/<id>.png).
 cp src/www/icon/ck00.png "$WORK/customer/app/Auto.png"
