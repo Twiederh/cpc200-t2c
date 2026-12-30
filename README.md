@@ -61,7 +61,7 @@ ausstecken**. Der T2C schreibt und startet von selbst neu.
 `101.200.208.6` ist nur im WLAN des T2C richtig. Im Internet gehört die Adresse einem fremden Server.
 
 ## Android Auto
-Getestet mit einem Pixel 7a und einem Browser am Computer, **im Tesla noch nicht**.
+Getestet mit einem Pixel 7a im Tesla und in einem Browser am Computer.
 
 - Telefon per Bluetooth mit `AutoKit_…` koppeln, danach dieselbe Seite öffnen wie für CarPlay.
 - Android Auto braucht die Übertragung **Video**. Mit „Einzelbilder“ bleibt das Bild schwarz, weil der
@@ -132,7 +132,7 @@ downloads the official update from Carlinkit and applies the changes on your com
 `101.200.208.6` is only right inside the T2C's Wi-Fi. On the internet it is someone else's server.
 
 ## Android Auto notes
-Tested with a Pixel 7a and a browser on a computer, **not yet in a Tesla**.
+Tested with a Pixel 7a in a Tesla and in a browser on a computer.
 
 - Pair the phone with `AutoKit_…` over Bluetooth, then open the same page as for CarPlay.
 - Android Auto needs the **Video** transport. With "Picture" the screen stays black, because the
